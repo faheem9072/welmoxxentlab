@@ -2,7 +2,6 @@ import { useState, MouseEvent } from 'react';
 import {
   ArrowUp,
   Building2,
-  Lock,
   Mail,
   MapPin,
   MessageCircle,
@@ -15,7 +14,6 @@ interface ConnectFooterProps {
   settings: SiteSettings;
   onChangeMode: (next: ShowcaseMode) => void;
   onOpenInquiry: () => void;
-  onOpenAdmin: () => void;
 }
 
 export function ConnectFooter({
@@ -23,7 +21,6 @@ export function ConnectFooter({
   settings,
   onChangeMode,
   onOpenInquiry,
-  onOpenAdmin,
 }: ConnectFooterProps) {
   const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 });
 
@@ -162,18 +159,7 @@ export function ConnectFooter({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <span className="mono-tag">[B2B Bulk Showcase Only]</span>
-            <button
-              type="button"
-              className="quick-flip-btn"
-              onClick={onOpenAdmin}
-              style={{ padding: '6px 12px', fontSize: 12 }}
-            >
-              <Lock size={12} />
-              <span>Admin Panel</span>
-            </button>
-          </div>
+          <span className="mono-tag">[B2B Bulk Showcase Only]</span>
         </div>
       </div>
     </footer>

@@ -27,7 +27,8 @@ import { uploadImageAsset } from '../data/storage';
 
 interface AdminPanelProps {
   isOpen: boolean;
-  onClose: () => void;
+  standalone?: boolean;
+  onClose?: () => void;
   store: StoreState;
   onSaveStore: (next: StoreState) => Promise<{ syncedToDisk: boolean }>;
 }
@@ -103,6 +104,7 @@ function createEmptyItem(mode: ShowcaseMode): ShowcaseItem {
 
 export function AdminPanel({
   isOpen,
+  standalone = false,
   onClose,
   store,
   onSaveStore,
@@ -256,9 +258,9 @@ export function AdminPanel({
   if (!unlocked) {
     return (
       <div
-        className="admin-backdrop"
+        className={standalone ? 'admin-standalone-page' : 'admin-backdrop'}
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
+          if (!standalone && e.target === e.currentTarget && onClose) onClose();
         }}
       >
         <div className="admin-login-card">
@@ -272,11 +274,13 @@ export function AdminPanel({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <Lock size={18} />
-              <span className="mono-tag">[WELMOX ADMIN STUDIO]</span>
+              <span className="mono-tag">[WELMOX PRIVATE ADMIN]</span>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close">
-              <X size={18} />
-            </button>
+            {!standalone && onClose && (
+              <button type="button" onClick={onClose} aria-label="Close">
+                <X size={18} />
+              </button>
+            )}
           </div>
 
           <h2 style={{ margin: '0 0 8px', fontSize: 24, fontWeight: 500 }}>
@@ -349,8 +353,12 @@ export function AdminPanel({
       : BOX_CATEGORIES.filter((c) => c !== 'All');
 
   return (
-    <div className="admin-backdrop">
-      <div className="admin-shell" role="dialog" aria-modal="true">
+    <div className={standalone ? 'admin-standalone-shell-wrap' : 'admin-backdrop'}>
+      <div
+        className={standalone ? 'admin-shell admin-shell-full' : 'admin-shell'}
+        role="dialog"
+        aria-modal={!standalone}
+      >
         {/* Top Bar */}
         <header className="admin-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -360,7 +368,7 @@ export function AdminPanel({
               style={{ height: 34, mixBlendMode: 'multiply' }}
             />
             <div>
-              <div className="mono-tag">[ADMIN CMS]</div>
+              <div className="mono-tag">[ADMIN CMS · SEPARATE ROUTE]</div>
               <strong style={{ fontSize: 15 }}>
                 Welmox Showcase Manager
               </strong>
@@ -408,13 +416,26 @@ export function AdminPanel({
             >
               Save &amp; Publish
             </button>
-            <button
-              type="button"
-              className="spotlight-close-btn"
-              onClick={onClose}
-            >
-              <X size={15} /> Close
-            </button>
+            {standalone ? (
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className="spotlight-close-btn"
+              >
+                Open Main Site ↗
+              </a>
+            ) : (
+              onClose && (
+                <button
+                  type="button"
+                  className="spotlight-close-btn"
+                  onClick={onClose}
+                >
+                  <X size={15} /> Close
+                </button>
+              )
+            )}
           </div>
         </header>
 

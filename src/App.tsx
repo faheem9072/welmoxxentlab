@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Building2,
   Check,
-  Lock,
   MapPin,
   Phone,
   Plus,
@@ -25,13 +24,16 @@ import { ConnectFooter } from './components/ConnectFooter';
 import { AdminPanel } from './components/AdminPanel';
 
 export default function App() {
+  const isAdminRoute =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
+
   const [store, setStore] = useState<StoreState>(DEFAULT_STORE);
   const [mode, setMode] = useState<ShowcaseMode>('bottles');
   const [category, setCategory] = useState<string>('All');
   const [activeItem, setActiveItem] = useState<ShowcaseItem | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [showFloatingSwitch, setShowFloatingSwitch] = useState(false);
 
   useEffect(() => {
@@ -60,6 +62,17 @@ export default function App() {
     setStore(nextState);
     return persistStore(nextState);
   };
+
+  if (isAdminRoute) {
+    return (
+      <AdminPanel
+        isOpen
+        standalone
+        store={store}
+        onSaveStore={handleSaveStore}
+      />
+    );
+  }
 
   const currentCollection = mode === 'bottles' ? bottles : boxes;
   const baseCategories =
@@ -197,26 +210,13 @@ export default function App() {
             <a href="#contact">Contact</a>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              className="quick-flip-btn"
-              onClick={() => setAdminOpen(true)}
-              title="Open Admin Panel to add photos and edit details"
-              style={{ padding: '7px 12px', fontSize: 12.5 }}
-            >
-              <Lock size={13} />
-              <span>Admin</span>
-            </button>
-
-            <button
-              type="button"
-              className="header-inquiry-btn"
-              onClick={() => setInquiryOpen(true)}
-            >
-              <span>Bulk Inquiry [{savedIds.length}]</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="header-inquiry-btn"
+            onClick={() => setInquiryOpen(true)}
+          >
+            <span>Bulk Inquiry [{savedIds.length}]</span>
+          </button>
         </div>
       </header>
 
@@ -623,7 +623,6 @@ export default function App() {
         settings={settings}
         onChangeMode={handleModeChange}
         onOpenInquiry={() => setInquiryOpen(true)}
-        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       {/* Sticky Floating Bottles <-> Boxes Switch Pill */}
@@ -658,14 +657,6 @@ export default function App() {
         savedItems={savedItems}
         settings={settings}
         onRemoveItem={toggleSaveItem}
-      />
-
-      {/* Admin CMS Panel */}
-      <AdminPanel
-        isOpen={adminOpen}
-        onClose={() => setAdminOpen(false)}
-        store={store}
-        onSaveStore={handleSaveStore}
       />
     </div>
   );
