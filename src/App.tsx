@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -21,7 +21,10 @@ import { SwitchBar } from './components/SwitchBar';
 import { SpotlightModal } from './components/SpotlightModal';
 import { InquiryDrawer } from './components/InquiryDrawer';
 import { ConnectFooter } from './components/ConnectFooter';
-import { AdminPanel } from './components/AdminPanel';
+
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((mod) => ({ default: mod.AdminPanel }))
+);
 
 export default function App() {
   const isAdminRoute =
@@ -65,12 +68,20 @@ export default function App() {
 
   if (isAdminRoute) {
     return (
-      <AdminPanel
-        isOpen
-        standalone
-        store={store}
-        onSaveStore={handleSaveStore}
-      />
+      <Suspense
+        fallback={
+          <div className="admin-standalone-page">
+            <div className="mono-tag">[Loading Admin Studio...]</div>
+          </div>
+        }
+      >
+        <AdminPanel
+          isOpen
+          standalone
+          store={store}
+          onSaveStore={handleSaveStore}
+        />
+      </Suspense>
     );
   }
 

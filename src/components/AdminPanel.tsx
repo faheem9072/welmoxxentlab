@@ -291,15 +291,17 @@ export function AdminPanel({
             update Kozhikode B2B contact details.
           </p>
 
-          <form onSubmit={handleUnlock} style={{ display: 'grid', gap: 12 }}>
+          <form onSubmit={handleUnlock} style={{ display: 'grid', gap: 14 }}>
             <div className="form-field">
               <label htmlFor="admin-pin">Admin Passcode</label>
               <input
                 id="admin-pin"
                 type="password"
+                autoComplete="off"
                 placeholder="Enter passcode"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
+                required
                 autoFocus
               />
             </div>
@@ -308,37 +310,21 @@ export function AdminPanel({
               <div style={{ color: '#c62828', fontSize: 12.5 }}>{pinError}</div>
             )}
 
-            <div className="mono-tag">
-              Default passcode: <strong>welmox2026</strong> (editable inside
-              Business Settings)
-            </div>
-
-            <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-              <button
-                type="submit"
-                className="bracket-btn is-primary"
-                style={{ flex: 1, textAlign: 'center' }}
-              >
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <KeyRound size={15} /> Unlock Admin Panel
-                </span>
-              </button>
-              <button
-                type="button"
-                className="quick-flip-btn"
-                onClick={() => {
-                  setPinInput(store.settings.adminPin || 'welmox2026');
+            <button
+              type="submit"
+              className="bracket-btn is-primary"
+              style={{ width: '100%', textAlign: 'center', marginTop: 4 }}
+            >
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                Fill Default
-              </button>
-            </div>
+                <KeyRound size={15} /> Unlock Admin Panel
+              </span>
+            </button>
           </form>
         </div>
       </div>
