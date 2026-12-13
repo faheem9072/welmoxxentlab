@@ -4,13 +4,17 @@ const LOCAL_STORAGE_KEY = 'welmox_showcase_store_v1';
 
 function normalizeStore(raw: Partial<StoreState> | null | undefined): StoreState {
   if (!raw) return DEFAULT_STORE;
+  const mergedSettings = {
+    ...DEFAULT_SETTINGS,
+    ...(raw.settings || {}),
+  };
+  if (mergedSettings.logoUrl === '/images/welmox-logo.jpg') {
+    mergedSettings.logoUrl = '/images/welmox-logo.png';
+  }
   return {
     bottles: Array.isArray(raw.bottles) ? raw.bottles : DEFAULT_STORE.bottles,
     boxes: Array.isArray(raw.boxes) ? raw.boxes : DEFAULT_STORE.boxes,
-    settings: {
-      ...DEFAULT_SETTINGS,
-      ...(raw.settings || {}),
-    },
+    settings: mergedSettings,
   };
 }
 

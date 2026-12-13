@@ -40,9 +40,15 @@ export default function App() {
   const [showFloatingSwitch, setShowFloatingSwitch] = useState(false);
 
   useEffect(() => {
-    loadStore().then((loaded) => {
-      setStore(loaded);
-    });
+    const refreshStore = () => {
+      loadStore().then((loaded) => {
+        setStore(loaded);
+      });
+    };
+    refreshStore();
+    const handleFocus = () => refreshStore();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, []);
 
   useEffect(() => {

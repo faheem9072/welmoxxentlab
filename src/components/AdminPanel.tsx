@@ -215,14 +215,20 @@ export function AdminPanel({
         const url = await uploadImageAsset(file, sessionPin);
         uploadedUrls.push(url);
       }
-      updateActiveItem((item) => {
-        const nextGallery = [...item.gallery, ...uploadedUrls];
-        return {
-          ...item,
-          image: item.image || uploadedUrls[0],
-          gallery: nextGallery,
-        };
-      });
+      if (uploadedUrls.length > 0) {
+        const listKey = catalogMode === 'bottles' ? 'bottles' : 'boxes';
+        const nextList = draft[listKey].map((item) => {
+          if (item.id !== activeItem.id) return item;
+          const nextGallery = [...uploadedUrls, ...item.gallery];
+          return {
+            ...item,
+            image: uploadedUrls[0],
+            gallery: nextGallery,
+          };
+        });
+        const nextState: StoreState = { ...draft, [listKey]: nextList };
+        await commitSave(nextState, 'Photo uploaded & published');
+      }
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -238,13 +244,14 @@ export function AdminPanel({
     setUploading(true);
     try {
       const url = await uploadImageAsset(file, sessionPin);
-      setDraft((prev) => ({
-        ...prev,
+      const nextState: StoreState = {
+        ...draft,
         settings: {
-          ...prev.settings,
+          ...draft.settings,
           [field]: url,
         },
-      }));
+      };
+      await commitSave(nextState, 'Photo uploaded & published');
     } finally {
       setUploading(false);
       e.target.value = '';

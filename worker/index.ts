@@ -64,7 +64,11 @@ function decodeBase64Bytes(base64: string): Uint8Array {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext
+  ): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
 
@@ -176,6 +180,13 @@ export default {
           return new Response('Not Found', { status: 404 });
         }
 
+        const edgeCache = caches.default;
+        const cacheKey = new Request(url.toString(), { method: 'GET' });
+        const cached = await edgeCache.match(cacheKey);
+        if (cached) {
+          return cached;
+        }
+
         const row = await env.DB.prepare(
           'SELECT content_type, data_base64 FROM media_assets WHERE id = ?'
         )
@@ -187,13 +198,15 @@ export default {
         }
 
         const bytes = decodeBase64Bytes(row.data_base64);
-        return new Response(bytes, {
+        const mediaResponse = new Response(bytes, {
           status: 200,
           headers: {
             'Content-Type': row.content_type,
             'Cache-Control': 'public, max-age=31536000, immutable',
           },
         });
+        ctx.waitUntil(edgeCache.put(cacheKey, mediaResponse.clone()));
+        return mediaResponse;
       }
 
       return env.ASSETS.fetch(request);
