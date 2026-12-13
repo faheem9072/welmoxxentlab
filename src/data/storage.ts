@@ -44,18 +44,50 @@ export async function loadStore(): Promise<StoreState> {
   return DEFAULT_STORE;
 }
 
-export async function persistStore(state: StoreState): Promise<{ syncedToDisk: boolean }> {
+export async function verifyAdminPin(pin: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (!res.ok) return false;
+    const json = (await res.json()) as { ok?: boolean };
+    return Boolean(json.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function persistStore(
+  state: StoreState,
+  adminPin: string,
+  newPin?: string
+): Promise<{ syncedToCloud: boolean; error?: string }> {
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
 
   try {
     const res = await fetch('/api/store', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': adminPin,
+      },
+      body: JSON.stringify({
+        ...state,
+        ...(newPin && newPin.trim() ? { newAdminPin: newPin.trim() } : {}),
+      }),
     });
-    return { syncedToDisk: res.ok };
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      return {
+        syncedToCloud: false,
+        error: err.error || `Server error (${res.status})`,
+      };
+    }
+    return { syncedToCloud: true };
   } catch {
-    return { syncedToDisk: false };
+    return { syncedToCloud: false, error: 'Network error' };
   }
 }
 
@@ -68,12 +100,56 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export async function uploadImageAsset(file: File): Promise<string> {
-  const dataUrl = await readFileAsDataUrl(file);
+async function compressImageToDataUrl(file: File): Promise<string> {
+  const rawDataUrl = await readFileAsDataUrl(file);
+  if (typeof document === 'undefined') return rawDataUrl;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1400;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const webp = canvas.toDataURL('image/webp', 0.86);
+      if (webp.startsWith('data:image/webp') && webp.length < 750_000) {
+        resolve(webp);
+        return;
+      }
+      const jpeg = canvas.toDataURL('image/jpeg', 0.84);
+      resolve(jpeg.length < rawDataUrl.length ? jpeg : rawDataUrl);
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
+export async function uploadImageAsset(
+  file: File,
+  adminPin: string
+): Promise<string> {
+  const dataUrl = await compressImageToDataUrl(file);
   try {
     const res = await fetch('/api/upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': adminPin,
+      },
       body: JSON.stringify({
         filename: file.name,
         dataUrl,
@@ -84,7 +160,7 @@ export async function uploadImageAsset(file: File): Promise<string> {
       if (json.url) return json.url;
     }
   } catch {
-    // Fallback to inline data URL when running statically
+    // Fallback to compressed inline data URL
   }
   return dataUrl;
 }

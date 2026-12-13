@@ -61,7 +61,6 @@ export interface SiteSettings {
   aboutDescription: string;
   footerHeadline: string;
   footerHeadlineAccent: string;
-  adminPin: string;
 }
 
 export interface StoreState {
@@ -89,7 +88,6 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     'Welmox International partners exclusively on B2B bulk orders with fragrance houses, bottlers, and private-label brands—delivering calibrated glass bottles and custom rigid boxes from our Kozhikode distribution hub.',
   footerHeadline: 'Explore our bulk packaging craft and connect with us to',
   footerHeadlineAccent: 'stay inspired.',
-  adminPin: 'welmox2026',
 };
 
 export const BOTTLES: ShowcaseItem[] = [

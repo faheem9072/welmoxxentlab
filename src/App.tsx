@@ -61,9 +61,13 @@ export default function App() {
     setCategory('All');
   };
 
-  const handleSaveStore = async (nextState: StoreState) => {
+  const handleSaveStore = async (
+    nextState: StoreState,
+    adminPin: string,
+    newPin?: string
+  ) => {
     setStore(nextState);
-    return persistStore(nextState);
+    return persistStore(nextState, adminPin, newPin);
   };
 
   if (isAdminRoute) {

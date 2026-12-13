@@ -23,14 +23,18 @@ import {
   SiteSettings,
   StoreState,
 } from '../data/catalog';
-import { uploadImageAsset } from '../data/storage';
+import { uploadImageAsset, verifyAdminPin } from '../data/storage';
 
 interface AdminPanelProps {
   isOpen: boolean;
   standalone?: boolean;
   onClose?: () => void;
   store: StoreState;
-  onSaveStore: (next: StoreState) => Promise<{ syncedToDisk: boolean }>;
+  onSaveStore: (
+    next: StoreState,
+    adminPin: string,
+    newPin?: string
+  ) => Promise<{ syncedToCloud: boolean; error?: string }>;
 }
 
 type AdminTab = 'catalog' | 'business' | 'backup';
@@ -110,8 +114,11 @@ export function AdminPanel({
   onSaveStore,
 }: AdminPanelProps) {
   const [unlocked, setUnlocked] = useState(false);
+  const [sessionPin, setSessionPin] = useState('');
   const [pinInput, setPinInput] = useState('');
+  const [newPinInput, setNewPinInput] = useState('');
   const [pinError, setPinError] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>('catalog');
   const [catalogMode, setCatalogMode] = useState<ShowcaseMode>('bottles');
@@ -129,27 +136,43 @@ export function AdminPanel({
   const activeItem =
     currentList.find((item) => item.id === selectedId) || currentList[0];
 
-  const handleUnlock = (e: FormEvent) => {
+  const handleUnlock = async (e: FormEvent) => {
     e.preventDefault();
-    if (pinInput.trim() === (store.settings.adminPin || 'welmox2026')) {
+    const entered = pinInput.trim();
+    if (!entered) return;
+    setVerifying(true);
+    setPinError('');
+    const ok = await verifyAdminPin(entered);
+    setVerifying(false);
+    if (ok) {
+      setSessionPin(entered);
       setDraft(store);
       setSelectedId(store.bottles[0]?.id || store.boxes[0]?.id || '');
       setUnlocked(true);
-      setPinError('');
+      setPinInput('');
     } else {
-      setPinError('Incorrect admin PIN. Try again.');
+      setPinError('Incorrect admin passcode. Try again.');
     }
   };
 
   const commitSave = async (nextState: StoreState, label = 'Changes saved') => {
     setDraft(nextState);
-    const result = await onSaveStore(nextState);
-    setSaveMessage(
-      result.syncedToDisk
-        ? `${label} (saved to server & browser)`
-        : `${label} (saved to browser)`
+    const trimmedNewPin = newPinInput.trim();
+    const result = await onSaveStore(
+      nextState,
+      sessionPin,
+      trimmedNewPin || undefined
     );
-    setTimeout(() => setSaveMessage(''), 3200);
+    if (result.syncedToCloud && trimmedNewPin) {
+      setSessionPin(trimmedNewPin);
+      setNewPinInput('');
+    }
+    setSaveMessage(
+      result.syncedToCloud
+        ? `${label} (live on Cloudflare cloud)`
+        : `${label} (${result.error || 'saved locally'})`
+    );
+    setTimeout(() => setSaveMessage(''), 3500);
   };
 
   const updateActiveItem = (updater: (item: ShowcaseItem) => ShowcaseItem) => {
@@ -189,7 +212,7 @@ export function AdminPanel({
     try {
       const uploadedUrls: string[] = [];
       for (const file of Array.from(files)) {
-        const url = await uploadImageAsset(file);
+        const url = await uploadImageAsset(file, sessionPin);
         uploadedUrls.push(url);
       }
       updateActiveItem((item) => {
@@ -214,7 +237,7 @@ export function AdminPanel({
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadImageAsset(file);
+      const url = await uploadImageAsset(file, sessionPin);
       setDraft((prev) => ({
         ...prev,
         settings: {
@@ -312,6 +335,7 @@ export function AdminPanel({
 
             <button
               type="submit"
+              disabled={verifying}
               className="bracket-btn is-primary"
               style={{ width: '100%', textAlign: 'center', marginTop: 4 }}
             >
@@ -322,7 +346,8 @@ export function AdminPanel({
                   gap: 8,
                 }}
               >
-                <KeyRound size={15} /> Unlock Admin Panel
+                <KeyRound size={15} />{' '}
+                {verifying ? 'Verifying...' : 'Unlock Admin Panel'}
               </span>
             </button>
           </form>
@@ -1104,20 +1129,14 @@ export function AdminPanel({
                     }
                   />
                 </div>
-                <div className="form-field" style={{ maxWidth: 280 }}>
-                  <label>Admin Passcode</label>
+                <div className="form-field" style={{ maxWidth: 320 }}>
+                  <label>Change Admin Passcode (optional)</label>
                   <input
-                    type="text"
-                    value={draft.settings.adminPin}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        settings: {
-                          ...draft.settings,
-                          adminPin: e.target.value,
-                        },
-                      })
-                    }
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="Leave blank to keep current passcode"
+                    value={newPinInput}
+                    onChange={(e) => setNewPinInput(e.target.value)}
                   />
                 </div>
               </div>

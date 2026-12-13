@@ -1,9 +1,11 @@
 # Dependencies & Build
 node_modules/
 dist/
+dist-worker/
 dist-ssr/
 *.tsbuildinfo
 *.local
+.admin-pin.hash
 
 # Logs
 logs/

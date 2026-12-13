@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "welmoxxentlab",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-13",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "welmox-db",
+      "database_id": "93bd1a47-3039-4f1f-ad35-ab0b02e3a4c3"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "welmoxxentlab.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.welmoxxentlab.com",
+      "custom_domain": true
+    }
+  ]
+}
